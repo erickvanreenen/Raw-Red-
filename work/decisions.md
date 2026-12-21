@@ -215,3 +215,12 @@ Options rejected: rooibos orange #B5471B (first pick, then changed to maroon); b
 Evidence: contrast calculated; build passed; checked on the local production build at 1280px.
 Trade-offs: maroon almost disappears on olive (1.23:1), so buttons there are light. The error colour #8A3A20 is close to the accent; errors keep their words and icon. Supersedes the lime and rust in D15.
 Revisit when: the logo redesign settles its colours.
+
+## D18 Logo in rooibos maroon
+Date / Decider: 2026-12-21, Erick
+Context: after D17, Erick asked for the logo's black branch and olive ring to be maroon, then limited it to the header navigation.
+Decision: The header logo has a maroon #943323 branch and ring on a cream centre (public/logomark-maroon.svg). Footer, tab icon and the named logo file stay black and olive (v5). Maroon artwork is kept in work/brand/artwork/v6-maroon/.
+Options rejected: filling the whole circle maroon.
+Evidence: checked in the header and footer on the local production build.
+Trade-offs: the site shows two colourings of the logo.
+Revisit when: pack labels are designed.
