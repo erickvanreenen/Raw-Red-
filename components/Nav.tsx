@@ -57,11 +57,11 @@ export function Nav() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={headerRef} className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-        <p ref={stripRef} className="strip">Delivered across South Africa in 2 to 4 working days</p>
+        <p ref={stripRef} className="strip">Delivered across South Africa</p>
         <div className="wrap header-inner">
           <a className="brand" href="/#top">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logomark.svg" alt="" width={36} height={36} />
+            <img src="/logomark-maroon.svg" alt="" width={36} height={36} />
             <span>Raw Rooibos</span>
           </a>
           <nav ref={navRef} id="main-nav" className={`nav${menuOpen ? " is-open" : ""}`} aria-label="Main">

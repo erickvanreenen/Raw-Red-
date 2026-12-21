@@ -91,8 +91,8 @@ You need to do these yourself (accounts, ID documents, keys). I can't open accou
 - [ ] Create an API key.
 - Without this, the shop email and customer confirmation aren't sent. Paystack still emails the customer a receipt, and every order still lands in Bob Go and the Paystack dashboard.
 
-### 4. Vercel environment variables (Project raw-red > Settings > Environment Variables)
-Set these for **Preview** first, with test keys. See `.env.example` for the format.
+### 4. Netlify environment variables (Project configuration > Environment variables)
+Set test keys first, for **Branch deploys** and **Deploy Previews**. Tick "Contains secret values" for the keys and the signing secret only, or the build may fail. See `.env.example` for the format.
 
 | Name | Value |
 |---|---|
@@ -102,10 +102,10 @@ Set these for **Preview** first, with test keys. See `.env.example` for the form
 | `BOBGO_API_URL` | `https://api.sandbox.bobgo.co.za/v2` (later `https://api.bobgo.co.za/v2`) |
 | `BOBGO_COLLECTION_ADDRESS` | your dispatch address as one line of JSON (example in `.env.example`) |
 | `RESEND_API_KEY` | from Resend (optional) |
-| `SITE_URL` | `https://rawrooibos.com` (Production only) |
+| `SITE_URL` | not needed: the live site uses `https://rawrooibos.com` |
 
 ### 5. Test on a preview, then go live
-- [ ] I push this to a branch; Vercel builds a preview link.
+- [ ] I push this to a branch; Netlify builds a test copy (free).
 - [ ] Place a test order with Paystack test card `4084 0840 8408 4081`, expiry `11/27`, CVV `408`.
 - [ ] Check: the order appears in Bob Go sandbox > Orders, the emails arrive, and the payment shows in Paystack (test mode).
 - [ ] When happy: swap to live keys in Production, register the live webhook, and give the OK to merge to `main` (which publishes rawrooibos.com).
@@ -115,7 +115,7 @@ Set these for **Preview** first, with test keys. See `.env.example` for the form
 - Booking the courier automatically after payment (now: one click in Bob Go).
 - Pickup-point delivery (Pargo/locker) options.
 - Refunds from the site (do them in the Paystack dashboard).
-- Demo mode (pretend payments and delivery prices) for trying the flow without accounts: on automatically for Vercel previews that have no Paystack key, or set `CHECKOUT_DEMO=1` locally. It never runs on the live site, and adding a Paystack test key to Preview turns it off.
+- Demo mode (pretend payments and delivery prices) for trying the flow without accounts: on automatically for test copies without a Paystack test key, or set `CHECKOUT_DEMO=1` locally. It never runs on the live site. A test copy ignores a live Paystack key.
 
 ## Sources
 - Paystack pricing: https://paystack.com/za/pricing

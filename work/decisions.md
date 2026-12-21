@@ -216,7 +216,25 @@ Evidence: provider pricing and API docs (sources in 09); production build passed
 Trade-offs: Erick books each courier by hand in Bob Go; delivery prices round up to the whole rand; pack weights and sizes are estimates until Erick measures them.
 Revisit when: the first real orders arrive, or volume justifies auto-booking or a Bob Go paid plan.
 
-## D17 Policy pages: delivery, returns, privacy, terms (draft, awaiting Erick)
+## D17 Rooibos maroon replaces the lime
+Date / Decider: 2026-12-21, Erick
+Context: Erick asked for something more striking and earthy than the light green (maroon, brown or orange).
+Decision: Maroon #943323 for primary buttons, cart badge and accent word, with white text (7.62:1). On olive and black blocks the button is warm white #FFFAF6 with maroon text. Olive, cream and ink stay.
+Options rejected: rooibos orange #B5471B (first pick, then changed to maroon); bright burnt orange #D96A1E.
+Evidence: contrast calculated; build passed; checked on the local production build at 1280px.
+Trade-offs: maroon almost disappears on olive (1.23:1), so buttons there are light. The error colour #8A3A20 is close to the accent; errors keep their words and icon. Supersedes the lime and rust in D15.
+Revisit when: the logo redesign settles its colours.
+
+## D18 Logo in rooibos maroon
+Date / Decider: 2026-12-21, Erick
+Context: after D17, Erick asked for the logo's black branch and olive ring to be maroon, then limited it to the header navigation.
+Decision: The header logo has a maroon #943323 branch and ring on a cream centre (public/logomark-maroon.svg). Footer, tab icon and the named logo file stay black and olive (v5). Maroon artwork is kept in work/brand/artwork/v6-maroon/.
+Options rejected: filling the whole circle maroon.
+Evidence: checked in the header and footer on the local production build.
+Trade-offs: the site shows two colourings of the logo.
+Revisit when: pack labels are designed.
+
+## D19 Policy pages: delivery, returns, privacy, terms (draft, awaiting Erick)
 Date / Decider: 2026-12-21, drafted at Erick's request; content not yet approved
 Context: Paystack's merchant terms (Section B, cards) require the shop's official name, address, contact details and refund, delivery and privacy policies on the site. The ECT Act s43 requires much the same, and lets a customer cancel within 14 days if it is missing. The site had none.
 Decision: Four pages at /delivery, /returns, /privacy and /terms, linked from the footer and, for terms and returns, beside the Pay button. Shop facts live in one file, lib/business.ts. Unknown facts show as marked gaps; until all are filled in, the pages and links are hidden on the live site and visible only on previews.
@@ -224,3 +242,13 @@ Choices made in the draft, for Erick to accept or change: change-of-mind returns
 Evidence: ECT Act s42 to s46 (food for everyday use is exempt from the 7-day cooling-off right, so the 7-day return is goodwill), CPA s56 (six months for faulty goods), POPIA s18, SARS record keeping (five years from the return, so "at least five years"), Information Regulator contact page.
 Not legal advice: have someone qualified read them if in doubt.
 Revisit when: the delivery fee, email provider or courier changes.
+
+## D20 Move hosting from Vercel to Netlify's free plan
+Date / Decider: 2026-12-21, Erick
+Context: Vercel's terms allow its free (Hobby) plan for personal or non-commercial use only, and the site is a shop. Vercel Pro is $20 a month.
+Decision: Host on Netlify's free plan. The domain and its DNS stay at Vercel, so email forwarding is unaffected. The old host stays live until Erick approves the switch.
+How it works: next.config.mjs works out "production" or "preview" while building, for either host. Netlify gives test copies the live site's keys unless each is set separately, so the code ignores a live Paystack key on a test copy and runs it as a demo.
+Also done: Next.js 15.1.9 to 15.5.31, which closes published critical security holes; npm audit now reports none.
+Trade-offs: 300 credits a month, 15 per live publish; if they run out the site is paused until the next month. A "Powered by Netlify" badge shows by default.
+Evidence: Vercel terms section 4; Netlify pricing, "How credits work" and Next.js docs, read 2026-12-21. Built and tested on a laptop with Netlify's settings; not yet run on Netlify itself.
+Revisit when: credits run low, or sales make a paid plan worthwhile.
