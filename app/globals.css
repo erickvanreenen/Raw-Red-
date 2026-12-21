@@ -5,7 +5,7 @@
   --color-paper: #FFFAF6;
   --color-sage: #F7EEE8;
   --color-deep: #5E6537;
-  --color-ember: #A74B2B;
+  --color-ember: #943323;
   --color-ember-deep: #8A3A20;
   --color-clay: #F3E6D6;
   --color-ink: #26221D;
@@ -25,7 +25,7 @@
 }
 
 /* Design tokens: generated from work/05-system/tokens.json (semantic tier), named --{category}-{name}.
-   Colourway: lime and olive (D15), from Erick's reference screenshot; black for hover, pressed, selected and the closing block. */
+   Colourway: rooibos maroon and olive (D17, replaced the D15 lime); black for hover, pressed, selected and the closing block. */
 :root {
   color-scheme: light;
   --font-family: var(--font-outfit), system-ui, sans-serif;
@@ -39,20 +39,20 @@
   --color-surface-contrast: #141310;
   --color-text-primary: #26221D;
   --color-text-secondary: #5C554D;
-  --color-text-accent: #A74B2B;
+  --color-text-accent: #943323;
   --color-text-on-inverse: #FFFFFF;
   --color-text-on-inverse-secondary: #F7EEE8;
-  --color-action-primary: #CED964;
+  --color-action-primary: #943323;
   --color-action-primary-hover: #26221D;
   --color-action-primary-pressed: #141310;
-  --color-action-primary-text: #26221D;
-  --color-action-primary-hover-text: #CED964;
-  --color-badge: #CED964;
-  --color-badge-text: #26221D;
-  --color-action-inverse: #CED964;
-  --color-action-inverse-hover: #FFFFFF;
-  --color-action-inverse-pressed: #F7EEE8;
-  --color-action-inverse-text: #26221D;
+  --color-action-primary-text: #FFFFFF;
+  --color-action-primary-hover-text: #FFFFFF;
+  --color-badge: #943323;
+  --color-badge-text: #FFFFFF;
+  --color-action-inverse: #FFFAF6;
+  --color-action-inverse-hover: #F3E6D6;
+  --color-action-inverse-pressed: #DFDAD6;
+  --color-action-inverse-text: #943323;
   --color-border-control: #7A7D5E;
   --color-border-divider: #DFDAD6;
   --color-selected: #26221D;

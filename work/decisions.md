@@ -206,3 +206,12 @@ Options rejected: keeping Deep Fynbos and ember (superseded).
 Evidence: pixel sampling of the screenshot; all pairings calculated (DESIGN.md); build passed; checked at 375px.
 Trade-offs: lime buttons on cream have a soft edge (1.34:1); the dark label identifies them, which is what WCAG asks of buttons. Supersedes the colour parts of D03 and D07.
 Revisit when: the logo is redesigned (its circle is still the older red).
+
+## D17 Rooibos maroon replaces the lime
+Date / Decider: 2026-12-21, Erick
+Context: Erick asked for something more striking and earthy than the light green (maroon, brown or orange).
+Decision: Maroon #943323 for primary buttons, cart badge and accent word, with white text (7.62:1). On olive and black blocks the button is warm white #FFFAF6 with maroon text. Olive, cream and ink stay.
+Options rejected: rooibos orange #B5471B (first pick, then changed to maroon); bright burnt orange #D96A1E.
+Evidence: contrast calculated; build passed; checked on the local production build at 1280px.
+Trade-offs: maroon almost disappears on olive (1.23:1), so buttons there are light. The error colour #8A3A20 is close to the accent; errors keep their words and icon. Supersedes the lime and rust in D15.
+Revisit when: the logo redesign settles its colours.
