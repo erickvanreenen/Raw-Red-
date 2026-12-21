@@ -1,23 +1,30 @@
 // Server-only: import this from route handlers and server components, never from a "use client" file.
-// All checkout settings come from environment variables (Vercel > Project > Settings > Environment Variables,
-// or .env.local on a laptop). None of them belong in the repo. See .env.example and work/09-payments-delivery.md.
+// All checkout settings come from environment variables (Netlify > Project configuration >
+// Environment variables, or .env.local on a laptop). None of them belong in the repo. See .env.example and work/09-payments-delivery.md.
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
 // Demo mode fakes Paystack, Bob Go and email so the whole flow can be clicked through without any accounts.
-// On: CHECKOUT_DEMO=1, or a Vercel preview that has no Paystack key yet (so previews can be clicked through
-// before the accounts exist; adding a test key turns it off). Off: CHECKOUT_DEMO=0. Never in production.
+// On: CHECKOUT_DEMO=1, or a test copy without a Paystack test key. Off: CHECKOUT_DEMO=0. Never on the live site.
+// A test copy that has been given the live key always runs as a demo, so a test order can't charge a real card
+// or book a real courier. DEPLOY_ENV is set in next.config.mjs.
 export const isDemo = () => {
-  if (process.env.VERCEL_ENV === "production") return false;
+  if (process.env.DEPLOY_ENV === "production") return false;
+  const isCopy = process.env.DEPLOY_ENV === "preview";
+  const key = env("PAYSTACK_SECRET_KEY");
+  if (isCopy && key && !key.startsWith("sk_test_")) return true;
   const flag = env("CHECKOUT_DEMO");
   if (flag) return flag === "1";
-  return process.env.VERCEL_ENV === "preview" && !env("PAYSTACK_SECRET_KEY");
+  return isCopy && !key;
 };
 
+// Where Paystack sends the customer back to. A test copy always uses its own address, even if SITE_URL is set.
 export function siteUrl() {
+  const copyUrl = process.env.DEPLOY_COPY_URL;
+  if (process.env.DEPLOY_ENV === "preview" && copyUrl) return copyUrl.replace(/\/$/, "");
   const explicit = env("SITE_URL");
   if (explicit) return explicit.replace(/\/$/, "");
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  if (process.env.DEPLOY_ENV === "production") return "https://rawrooibos.com";
   return "http://localhost:3000";
 }
 

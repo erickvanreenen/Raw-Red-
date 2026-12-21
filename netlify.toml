@@ -1,0 +1,8 @@
+# Netlify hosting. Settings and keys live in Netlify, never here: this repo is public.
+# Each production deploy costs 15 of the free plan's 300 monthly credits; test copies of branches are free.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

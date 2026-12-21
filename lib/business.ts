@@ -24,8 +24,8 @@ export const missingFacts = [
   !business.informationOfficer && "information officer",
 ].filter((v): v is string => Boolean(v));
 
-// Drafts can be read locally and on Vercel previews, never on the live site.
-export const policiesVisible = missingFacts.length === 0 || process.env.VERCEL_ENV !== "production";
+// Drafts can be read locally and on test copies, never on the live site (DEPLOY_ENV: next.config.mjs).
+export const policiesVisible = missingFacts.length === 0 || process.env.DEPLOY_ENV !== "production";
 
 export const policyLinks = [
   { href: "/delivery", label: "Delivery" },
