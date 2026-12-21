@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { policiesVisible, policyLinks } from "@/lib/business";
 import { rawRooibos } from "@/lib/products";
 
 const links = [
@@ -28,6 +30,17 @@ export function Footer() {
             ))}
           </ul>
         </nav>
+        {policiesVisible && (
+          <nav aria-label="Policies">
+            <ul>
+              {policyLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href}>{link.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <div>
           <a className="footer-mail" href={`mailto:${rawRooibos.bulkContactEmail}`}>
             {rawRooibos.bulkContactEmail}

@@ -33,7 +33,7 @@ const rand = formatPrice;
 
 // `online`: Paystack and Bob Go are configured, so the customer sees live delivery prices and pays on Paystack.
 // Otherwise the order opens in the customer's email app, addressed to the shop inbox (D14).
-export function CheckoutForm({ online, demo = false }: { online: boolean; demo?: boolean }) {
+export function CheckoutForm({ online, demo = false, policies }: { online: boolean; demo?: boolean; policies: boolean }) {
   const { items, subtotal, clearCart } = useCart();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<FieldName, boolean>>>({});
@@ -372,6 +372,13 @@ export function CheckoutForm({ online, demo = false }: { online: boolean; demo?:
         {online && options && (
           <p className="note mt-3">
             You&apos;ll pay on Paystack&apos;s secure page by card, Instant EFT or Capitec Pay, then come back here.
+            {policies && (
+              <>
+                {" "}By paying, you accept our{" "}
+                <a className="underline underline-offset-4" href="/terms" target="_blank">terms</a> and{" "}
+                <a className="underline underline-offset-4" href="/returns" target="_blank">returns policy</a> (they open in a new tab).
+              </>
+            )}
           </p>
         )}
       </form>

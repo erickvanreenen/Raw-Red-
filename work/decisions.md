@@ -215,3 +215,12 @@ Options rejected: Stitch Express (no Instant EFT, R2 per payout); auto-booking t
 Evidence: provider pricing and API docs (sources in 09); production build passed; demo mode clicked through end to end (quote, pay, order email, Bob Go payload, cart cleared); forged price, changed cart and changed address refused; webhook signature checked (good signature accepted, tampered body refused). Not yet tested against real Paystack test keys or the Bob Go sandbox.
 Trade-offs: Erick books each courier by hand in Bob Go; delivery prices round up to the whole rand; pack weights and sizes are estimates until Erick measures them.
 Revisit when: the first real orders arrive, or volume justifies auto-booking or a Bob Go paid plan.
+
+## D17 Policy pages: delivery, returns, privacy, terms (draft, awaiting Erick)
+Date / Decider: 2026-12-21, drafted at Erick's request; content not yet approved
+Context: Paystack's merchant terms (Section B, cards) require the shop's official name, address, contact details and refund, delivery and privacy policies on the site. The ECT Act s43 requires much the same, and lets a customer cancel within 14 days if it is missing. The site had none.
+Decision: Four pages at /delivery, /returns, /privacy and /terms, linked from the footer and, for terms and returns, beside the Pay button. Shop facts live in one file, lib/business.ts. Unknown facts show as marked gaps; until all are filled in, the pages and links are hidden on the live site and visible only on previews.
+Choices made in the draft, for Erick to accept or change: change-of-mind returns of unopened packs within 7 days, customer pays to send back; lost parcels re-sent or refunded in full; refunds started within 5 working days; bulk enquiries deleted after 12 months; no marketing emails unless asked; buyers 18 or older.
+Evidence: ECT Act s42 to s46 (food for everyday use is exempt from the 7-day cooling-off right, so the 7-day return is goodwill), CPA s56 (six months for faulty goods), POPIA s18, SARS record keeping (five years from the return, so "at least five years"), Information Regulator contact page.
+Not legal advice: have someone qualified read them if in doubt.
+Revisit when: the delivery fee, email provider or courier changes.
