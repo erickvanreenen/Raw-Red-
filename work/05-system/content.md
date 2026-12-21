@@ -14,7 +14,7 @@ Source of truth for every word on the page. Use these strings exactly; do not wr
 | 500g | R 295 |
 
 ## Global
-- Delivery strip: "Delivered across South Africa in 2 to 4 working days"
+- Delivery strip: "Delivered across South Africa"
 - Skip link: "Skip to content"
 - Nav: "Shop", "Our story", "Bulk orders", "FAQ"; phones: "Menu"
 - Cart button name: "Cart, {n} item(s)"

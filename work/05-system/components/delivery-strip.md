@@ -1,7 +1,7 @@
 # Delivery strip
 **Use** once, above the header. Text only, not a link.
 
-**Copy:** "Delivered across South Africa in 2 to 4 working days"
+**Copy:** "Delivered across South Africa"
 
 **Tokens:** surface `surface-inverse`; text `text-on-inverse` at `font-size-small`; padding `space.2` vertical, `space.4` horizontal.
 

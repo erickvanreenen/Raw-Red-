@@ -57,7 +57,7 @@ export function Nav() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={headerRef} className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-        <p ref={stripRef} className="strip">Delivered across South Africa in 2 to 4 working days</p>
+        <p ref={stripRef} className="strip">Delivered across South Africa</p>
         <div className="wrap header-inner">
           <a className="brand" href="/#top">
             {/* eslint-disable-next-line @next/next/no-img-element */}
