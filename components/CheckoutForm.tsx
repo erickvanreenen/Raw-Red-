@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart-context";
-import { formatPrice, rawRooibos } from "@/lib/products";
-import { PROVINCES, type DeliveryOption } from "@/lib/shipping";
+import { MAX_QTY, formatPrice, rawRooibos } from "@/lib/products";
+import { LOCKER_SIZES, METHOD_LABEL, PROVINCES, deliveryPrice, packCount, type DeliveryMethod } from "@/lib/shipping";
 import { Icon } from "./Icons";
 
 const inputClasses =
@@ -12,12 +12,13 @@ const inputClasses =
 
 const labelClasses = "t-label mb-1.5 block";
 
-type FieldName = "email" | "phone" | "name" | "address" | "suburb" | "city" | "province" | "postal";
+type FieldName = "email" | "phone" | "name" | "locker" | "address" | "suburb" | "city" | "province" | "postal";
 
 const FIELDS: Record<FieldName, { label: string; msg: string; ok: (v: string) => boolean }> = {
   email: { label: "Email", msg: "Enter an email address like name@example.co.za", ok: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
   phone: { label: "Mobile number", msg: "Enter a 10-digit mobile number like 082 123 4567, for the courier", ok: (v) => /^(\+27|0)\d{9}$/.test(v.replace(/[\s()-]/g, "")) },
   name: { label: "Full name", msg: "Enter your full name", ok: (v) => v.length > 0 },
+  locker: { label: "Pudo locker", msg: "Enter the Pudo locker you'd like it sent to", ok: (v) => v.length > 0 },
   address: { label: "Street address", msg: "Enter your street address", ok: (v) => v.length > 0 },
   suburb: { label: "Suburb", msg: "Enter your suburb", ok: (v) => v.length > 0 },
   city: { label: "City or town", msg: "Enter your city or town", ok: (v) => v.length > 0 },
@@ -25,36 +26,28 @@ const FIELDS: Record<FieldName, { label: string; msg: string; ok: (v: string) =>
   postal: { label: "Postal code", msg: "Enter your 4-digit postal code", ok: (v) => /^\d{4}$/.test(v) },
 };
 const ORDER = Object.keys(FIELDS) as FieldName[];
-const EMPTY: Record<FieldName, string> = { email: "", phone: "", name: "", address: "", suburb: "", city: "", province: "", postal: "" };
-const ADDRESS_FIELDS: FieldName[] = ["address", "suburb", "city", "province", "postal"];
+const EMPTY = Object.fromEntries(ORDER.map((f) => [f, ""])) as Record<FieldName, string>;
+const CONTACT: FieldName[] = ["email", "phone", "name"];
+const DOOR: FieldName[] = ["address", "suburb", "city", "province", "postal"];
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short" });
 const rand = formatPrice;
 
-// `online`: Paystack and Bob Go are configured, so the customer sees live delivery prices and pays on Paystack.
+// `online`: Paystack is configured, so the customer pays on Paystack. Delivery is priced here from the pack
+// count (lib/shipping.ts); the server works the price out again and that is what is charged.
 // Otherwise the order opens in the customer's email app, addressed to the shop inbox (D14).
 export function CheckoutForm({ online, demo = false, policies }: { online: boolean; demo?: boolean; policies: boolean }) {
   const { items, subtotal, clearCart } = useCart();
   const [values, setValues] = useState(EMPTY);
+  const [method, setMethod] = useState<DeliveryMethod>("locker");
   const [errors, setErrors] = useState<Partial<Record<FieldName, boolean>>>({});
   const [summary, setSummary] = useState<FieldName[] | null>(null);
   const [sent, setSent] = useState(false);
   const [cleared, setCleared] = useState(false);
-  const [options, setOptions] = useState<DeliveryOption[] | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"quote" | "pay" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLHeadingElement>(null);
-  const optionsRef = useRef<HTMLLegendElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
-
-  // A quote is tied to the address and cart it was priced for.
-  const cartKey = items.map((i) => `${i.sizeId}:${i.quantity}`).join(",");
-  useEffect(() => {
-    setOptions(null);
-    setChosen(null);
-  }, [cartKey]);
 
   if (items.length === 0 && !sent) {
     return (
@@ -70,17 +63,18 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
     );
   }
 
-  const fields = online ? ORDER : (["email", "name", "address", "city", "postal"] as FieldName[]);
-  const option = options?.find((o) => o.id === chosen) ?? null;
-  const total = subtotal + (option?.price ?? 0);
+  const packs = packCount(items);
+  const tooMany = packs > MAX_QTY;
+  const priceFor = (m: DeliveryMethod) => deliveryPrice(m, packs);
+  const delivery = priceFor(method);
+  const total = subtotal + (delivery ?? 0);
+  const fields = online
+    ? [...CONTACT, ...(method === "locker" ? (["locker"] as FieldName[]) : DOOR)]
+    : (["email", "name", "address", "city", "postal"] as FieldName[]);
 
   function set(field: FieldName, value: string) {
     setValues((v) => ({ ...v, [field]: value }));
     if (errors[field] && FIELDS[field].ok(value.trim())) setErrors((e) => ({ ...e, [field]: false }));
-    if (options && ADDRESS_FIELDS.includes(field)) {
-      setOptions(null);
-      setChosen(null);
-    }
   }
 
   // Validate on leaving a field once something was typed, or if it is already flagged.
@@ -102,21 +96,9 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
     return v;
   }
 
-  const payload = (v: Record<FieldName, string>) => ({
-    address: { ...v, phone: v.phone.replace(/[\s()-]/g, "") },
-    items: items.map((i) => ({ sizeId: i.sizeId, quantity: i.quantity })),
-  });
-
   function fail(message: string) {
     setProblem(message);
     window.setTimeout(() => problemRef.current?.focus(), 0);
-  }
-
-  async function post(url: string, body: unknown) {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error ?? "Something went wrong. Try again in a minute.");
-    return json;
   }
 
   async function submit(e: FormEvent) {
@@ -126,31 +108,28 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
     if (!v) return;
     setProblem(null);
     if (!online) return emailOrder(v);
+    if (tooMany || delivery === null) return fail(`We can send up to ${MAX_QTY} packs per order. For more, ask about bulk.`);
 
-    if (!options) {
-      setBusy("quote");
-      try {
-        const { options: found } = (await post("/api/delivery/quote", payload(v))) as { options: DeliveryOption[] };
-        if (found.length === 0) return fail("No courier delivers to that address at the moment. Check the address, or email us and we'll sort it out.");
-        setOptions(found);
-        setChosen(found[0].id);
-        window.setTimeout(() => optionsRef.current?.focus(), 0);
-      } catch (err) {
-        fail((err as Error).message);
-      } finally {
-        setBusy(null);
-      }
-      return;
-    }
-
-    if (!option) return fail("Choose a delivery option.");
-    setBusy("pay");
+    setBusy(true);
     try {
-      const { url } = (await post("/api/checkout", { ...payload(v), quoteToken: option.token })) as { url: string };
-      window.location.assign(url);
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: { name: v.name, email: v.email, phone: v.phone.replace(/[\s()-]/g, "") },
+          delivery:
+            method === "locker"
+              ? { method, locker: v.locker }
+              : { method, address: { address: v.address, suburb: v.suburb, city: v.city, province: v.province, postal: v.postal } },
+          items: items.map((i) => ({ sizeId: i.sizeId, quantity: i.quantity })),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Something went wrong. Try again in a minute.");
+      window.location.assign(json.url);
     } catch (err) {
       fail((err as Error).message);
-      setBusy(null);
+      setBusy(false);
     }
   }
 
@@ -216,7 +195,7 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
     );
   }
 
-  const describe = (f: FieldName) => (errors[f] ? `${f}-error` : undefined);
+  const describe = (f: FieldName, hint?: string) => [errors[f] ? `${f}-error` : "", hint ?? ""].filter(Boolean).join(" ") || undefined;
   const error = (f: FieldName) =>
     errors[f] && (
       <p className="field-error mt-2" id={`${f}-error`}>
@@ -225,7 +204,7 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
       </p>
     );
 
-  const field = (f: FieldName, type: string, autoComplete: string, inputMode?: "numeric" | "tel") => (
+  const field = (f: FieldName, type: string, autoComplete: string, inputMode?: "numeric" | "tel", hint?: string) => (
     <>
       <label htmlFor={f} className={labelClasses}>
         {FIELDS[f].label}
@@ -241,21 +220,21 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
         onChange={(e) => set(f, e.target.value)}
         onBlur={() => blur(f)}
         aria-invalid={errors[f] || undefined}
-        aria-describedby={describe(f)}
+        aria-describedby={describe(f, hint ? `${f}-hint` : undefined)}
       />
+      {hint && (
+        <p className="note mt-2" id={`${f}-hint`}>
+          {hint}
+        </p>
+      )}
       {error(f)}
     </>
   );
 
-  const buttonLabel = !online
-    ? "Email my order"
-    : busy === "quote"
-      ? "Finding couriers…"
-      : busy === "pay"
-        ? "Opening secure payment…"
-        : options
-          ? `Pay ${rand(total)}`
-          : "See delivery options";
+  const methodNote: Record<DeliveryMethod, string> = {
+    locker: "Collect from a Pudo locker near you. You get an SMS with a PIN when it arrives.",
+    door: "The Courier Guy brings it to your door.",
+  };
 
   return (
     <div className="mx-auto grid max-w-[1100px] gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_380px] lg:gap-14">
@@ -263,13 +242,13 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
         <h1 className="t-headline">Checkout</h1>
         {demo && (
           <p className="mt-3 rounded-card bg-clay p-3 text-sm text-ink" role="note">
-            Demo mode: delivery prices and payment are pretend. No money moves and nothing is booked.
+            Demo mode: payment is pretend. No money moves and nothing is booked.
           </p>
         )}
 
         {summary && (
           <div className="error-summary mt-6" ref={summaryRef} tabIndex={-1}>
-            <h3>Check {summary.length} thing{summary.length === 1 ? "" : "s"} before {options ? "paying" : "continuing"}</h3>
+            <h3>Check {summary.length} thing{summary.length === 1 ? "" : "s"} before paying</h3>
             <ul>
               {summary.map((f) => (
                 <li key={f}>
@@ -291,63 +270,83 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
         <fieldset className="mt-8">
           <legend className="t-title text-[1.25rem]">Contact</legend>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">{field("name", "text", "name")}</div>
             <div className={online ? "" : "sm:col-span-2"}>{field("email", "email", "email")}</div>
             {online && <div>{field("phone", "tel", "tel", "tel")}</div>}
           </div>
         </fieldset>
 
-        <fieldset className="mt-8">
-          <legend className="t-title text-[1.25rem]">Delivery address</legend>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">{field("name", "text", "name")}</div>
-            <div className="sm:col-span-2">{field("address", "text", "address-line1")}</div>
-            {online && <div>{field("suburb", "text", "address-level3")}</div>}
-            <div>{field("city", "text", "address-level2")}</div>
-            {online && (
-              <div>
-                <label htmlFor="province" className={labelClasses}>{FIELDS.province.label}</label>
-                <select
-                  id="province"
-                  name="province"
-                  autoComplete="address-level1"
-                  className={inputClasses}
-                  value={values.province}
-                  onChange={(e) => set("province", e.target.value)}
-                  onBlur={() => blur("province")}
-                  aria-invalid={errors.province || undefined}
-                  aria-describedby={describe("province")}
-                >
-                  <option value="">Choose…</option>
-                  {PROVINCES.map((p) => (
-                    <option key={p.code} value={p.code}>{p.name}</option>
-                  ))}
-                </select>
-                {error("province")}
-              </div>
-            )}
-            <div>{field("postal", "text", "postal-code", "numeric")}</div>
-          </div>
-        </fieldset>
-
-        {online && options && (
+        {online && (
           <fieldset className="mt-8">
-            <legend className="t-title text-[1.25rem]" ref={optionsRef} tabIndex={-1}>Delivery</legend>
+            <legend className="t-title text-[1.25rem]">Delivery</legend>
             <div className="mt-4 grid gap-3">
-              {options.map((o) => (
-                <label key={o.id} className="rate">
-                  <input type="radio" name="delivery" value={o.id} checked={chosen === o.id} onChange={() => setChosen(o.id)} />
-                  <span className="rate-name">{o.name}</span>
-                  <span className="rate-price">{rand(o.price)}</span>
-                  {o.minDate && o.maxDate && (
-                    <span className="rate-when">
-                      Arrives {o.minDate === o.maxDate ? shortDate(o.minDate) : `${shortDate(o.minDate)} to ${shortDate(o.maxDate)}`}
-                    </span>
-                  )}
-                </label>
-              ))}
+              {(["locker", "door"] as DeliveryMethod[]).map((m) => {
+                const price = priceFor(m);
+                return (
+                  <label key={m} className="rate">
+                    <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} />
+                    <span className="rate-name">{METHOD_LABEL[m]}</span>
+                    <span className="rate-price">{price === null ? "–" : rand(price)}</span>
+                    <span className="rate-when">{methodNote[m]}</span>
+                  </label>
+                );
+              })}
             </div>
+            <p className="note mt-3">
+              Price depends on how many packs you order: {LOCKER_SIZES.map((s, i) => {
+                const from = i === 0 ? 1 : LOCKER_SIZES[i - 1].maxPacks + 1;
+                const to = Math.min(s.maxPacks, MAX_QTY);
+                return `${from}–${to} packs ${rand(s.locker)} to a locker or ${rand(s.door)} to your door`;
+              }).join("; ")}. Usually 2 to 4 working days.
+            </p>
           </fieldset>
         )}
+
+        <fieldset className="mt-8">
+          <legend className="t-title text-[1.25rem]">{online && method === "locker" ? "Which locker?" : "Delivery address"}</legend>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {online && method === "locker" ? (
+              <div className="sm:col-span-2">
+                {field(
+                  "locker",
+                  "text",
+                  "off",
+                  undefined,
+                  "Name the locker and its area, like \u201cPick n Pay Fish Hoek\u201d. Find one near you on the Pudo locker map at pudo.co.za."
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="sm:col-span-2">{field("address", "text", "address-line1")}</div>
+                {online && <div>{field("suburb", "text", "address-level3")}</div>}
+                <div>{field("city", "text", "address-level2")}</div>
+                {online && (
+                  <div>
+                    <label htmlFor="province" className={labelClasses}>{FIELDS.province.label}</label>
+                    <select
+                      id="province"
+                      name="province"
+                      autoComplete="address-level1"
+                      className={inputClasses}
+                      value={values.province}
+                      onChange={(e) => set("province", e.target.value)}
+                      onBlur={() => blur("province")}
+                      aria-invalid={errors.province || undefined}
+                      aria-describedby={describe("province")}
+                    >
+                      <option value="">Choose…</option>
+                      {PROVINCES.map((p) => (
+                        <option key={p.code} value={p.code}>{p.name}</option>
+                      ))}
+                    </select>
+                    {error("province")}
+                  </div>
+                )}
+                <div>{field("postal", "text", "postal-code", "numeric")}</div>
+              </>
+            )}
+          </div>
+        </fieldset>
 
         {problem && (
           <div className="error-summary mt-6" ref={problemRef} tabIndex={-1} role="alert">
@@ -366,10 +365,10 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
         )}
 
         <button type="submit" className="btn btn-primary btn-lg mt-6 w-full sm:w-auto" aria-disabled={busy ? true : undefined}>
-          {buttonLabel}
+          {!online ? "Email my order" : busy ? "Opening secure payment…" : `Pay ${rand(total)}`}
           <Icon name="arrow" />
         </button>
-        {online && options && (
+        {online && (
           <p className="note mt-3">
             You&apos;ll pay on Paystack&apos;s secure page by card, Instant EFT or Capitec Pay, then come back here.
             {policies && (
@@ -403,7 +402,7 @@ export function CheckoutForm({ online, demo = false, policies }: { online: boole
           <>
             <div className="mt-2 flex items-center justify-between text-base text-ink">
               <span>Delivery</span>
-              <span>{option ? rand(option.price) : "Add your address"}</span>
+              <span>{delivery === null ? "Ask about bulk" : rand(delivery)}</span>
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-line pt-4 text-lg font-semibold text-ink">
               <span>Total</span>

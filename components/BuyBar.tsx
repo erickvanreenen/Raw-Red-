@@ -18,7 +18,7 @@ export function BuyBar() {
   const added = useFlash();
   const [show, setShow] = useState(false);
   const barRef = useRef<HTMLElement>(null);
-  const pack = rawRooibos.sizes.find((s) => s.id === packId) ?? rawRooibos.sizes[1];
+  const pack = rawRooibos.sizes.find((s) => s.id === packId) ?? rawRooibos.sizes[0];
 
   useEffect(() => {
     function update() {
@@ -66,14 +66,20 @@ export function BuyBar() {
         </div>
       )}
       <div className="buybar-row">
-        <label className="vh" htmlFor="bar-pack">Pack size</label>
-        <select id="bar-pack" value={pack.id} onChange={(e) => setPackId(e.target.value)}>
-          {rawRooibos.sizes.map((size) => (
-            <option key={size.id} value={size.id}>
-              {size.label} · {formatPrice(size.price)}
-            </option>
-          ))}
-        </select>
+        {rawRooibos.sizes.length > 1 ? (
+          <>
+            <label className="vh" htmlFor="bar-pack">Pack size</label>
+            <select id="bar-pack" value={pack.id} onChange={(e) => setPackId(e.target.value)}>
+              {rawRooibos.sizes.map((size) => (
+                <option key={size.id} value={size.id}>
+                  {size.label} · {formatPrice(size.price)}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <span>{pack.label} pack</span>
+        )}
         <button
           type="button"
           className="btn btn-primary"

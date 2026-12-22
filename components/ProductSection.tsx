@@ -17,7 +17,7 @@ export function ProductSection() {
   const added = useFlash();
   const [qty, setQty] = useState(1);
   const [limitShown, setLimitShown] = useState(false);
-  const pack = rawRooibos.sizes.find((s) => s.id === packId) ?? rawRooibos.sizes[1];
+  const pack = rawRooibos.sizes.find((s) => s.id === packId) ?? rawRooibos.sizes[0];
 
   function step(delta: number) {
     const next = qty + delta;
@@ -46,6 +46,7 @@ export function ProductSection() {
               <span className="price">{formatPrice(pack.price)}</span>
               <span className="secondary">per {pack.label} pack</span>
             </p>
+            {rawRooibos.sizes.length > 1 && (
             <fieldset>
               <legend className="t-label">Pack size</legend>
               <div className="sizes">
@@ -64,9 +65,10 @@ export function ProductSection() {
                 ))}
               </div>
             </fieldset>
+            )}
             <p className="delivery-line">
               <Icon name="truck" />
-              <span>Delivered in South Africa in 2 to 4 working days. We confirm the delivery cost by email before you pay.</span>
+              <span>Delivered in South Africa in 2 to 4 working days, from R59 to a Pudo locker or R79 to your door.</span>
             </p>
             <div className="commit">
               <div className="stepper" role="group" aria-label="Quantity">

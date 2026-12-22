@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <p>We share only what each one needs to do its job:</p>
       <ul>
         <li>Paystack, which takes your payment</li>
-        <li>Bob Go and the courier, who deliver your order</li>
+        <li>The Courier Guy (Pudo), who deliver your order</li>
         <li>our website host and email provider, which run the site and send your order emails</li>
         <li>the tax authorities or the police, if the law requires it</li>
       </ul>

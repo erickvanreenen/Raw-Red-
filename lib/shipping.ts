@@ -1,4 +1,10 @@
 // Delivery data the browser and the server both use. No secrets here.
+//
+// Courier: Pudo (now "The Courier Guy Lockers"). Prices depend only on the locker size, not on distance or
+// weight, so the checkout works them out here instead of asking the courier for a quote.
+// Locker-to-locker prices checked in Erick's Courier Guy account on 22 Dec 2026. Locker-to-door prices are from
+// The Courier Guy's November 2026 list as published by insaka.co.za (not yet seen in the account) and exclude a
+// monthly fuel surcharge, which comes out of the tea price. Update these when The Courier Guy changes its prices.
 
 export const PROVINCES = [
   { code: "WC", name: "Western Cape" },
@@ -14,17 +20,42 @@ export const PROVINCES = [
 
 export type ProvinceCode = (typeof PROVINCES)[number]["code"];
 
-// Packed size and weight of one pack, used to price the courier. ESTIMATES: Erick to weigh and measure a
-// packed pouch of each size and correct these, or quotes will be off.
-export const PACK_PARCEL: Record<string, { weightKg: number; lengthCm: number; widthCm: number; heightCm: number }> = {
-  "100g": { weightKg: 0.15, lengthCm: 18, widthCm: 12, heightCm: 5 },
-  "250g": { weightKg: 0.32, lengthCm: 22, widthCm: 15, heightCm: 6 },
+export type DeliveryMethod = "locker" | "door";
+
+// A packed 250g pouch is 25 × 8 × 5 cm. Lying flat, 4 fit the XS locker (60 × 17 × 8 cm, 2kg) with room for a
+// flyer bag; the S locker (60 × 41 × 8 cm, 5kg) takes up to 11. The shop caps an order at 8 (MAX_QTY).
+export const LOCKER_SIZES = [
+  { code: "XS", maxPacks: 4, locker: 59, door: 79 },
+  { code: "S", maxPacks: 11, locker: 69, door: 89 },
+] as const;
+
+export const TRACKING_URL = "https://thecourierguy.co.za/";
+
+// Pack count in 250g units, so a future smaller pack doesn't push an order into a bigger locker on its own.
+export const packCount = (lines: { grams: number; quantity: number }[]) =>
+  Math.ceil(lines.reduce((sum, l) => sum + l.grams * l.quantity, 0) / 250);
+
+export function lockerFor(packs: number) {
+  return LOCKER_SIZES.find((s) => packs <= s.maxPacks) ?? null;
+}
+
+export function deliveryPrice(method: DeliveryMethod, packs: number): number | null {
+  const size = lockerFor(packs);
+  return size ? size[method] : null;
+}
+
+export const METHOD_LABEL: Record<DeliveryMethod, string> = {
+  locker: "Pudo locker",
+  door: "Courier to your door",
 };
 
-export interface DeliveryAddress {
+export interface Customer {
   name: string;
   email: string;
   phone: string;
+}
+
+export interface DeliveryAddress {
   address: string;
   suburb: string;
   city: string;
@@ -32,20 +63,13 @@ export interface DeliveryAddress {
   postal: string;
 }
 
-// One delivery option as the checkout shows it. `token` is the server's signature over the option, the
-// address and the cart, so the price cannot be changed in the browser.
-export interface DeliveryOption {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  minDate: string | null;
-  maxDate: string | null;
-  token: string;
-}
+// What the customer chose. A locker is named in their own words (e.g. "Fish Hoek Town Square"); Erick books the
+// shipment to it in The Courier Guy's portal.
+export type DeliveryChoice = { method: "locker"; locker: string } | { method: "door"; address: DeliveryAddress };
 
-// A pack size without measurements (e.g. a new size added to the shop) still gets a rough parcel, so quotes
-// keep working; add real numbers to PACK_PARCEL when the size is added.
-export function parcelFor(sizeId: string, grams: number) {
-  return PACK_PARCEL[sizeId] ?? { weightKg: Math.round(grams * 1.3) / 1000, lengthCm: 26, widthCm: 18, heightCm: 8 };
+export function deliveryWhere(d: DeliveryChoice): string {
+  if (d.method === "locker") return `Pudo locker: ${d.locker}`;
+  const a = d.address;
+  const province = PROVINCES.find((p) => p.code === a.province)?.name ?? a.province;
+  return `${a.address}, ${a.suburb}, ${a.city}, ${province}, ${a.postal}`;
 }

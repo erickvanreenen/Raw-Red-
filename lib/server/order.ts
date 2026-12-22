@@ -1,9 +1,14 @@
-// Server-only. Prices, totals and quote signing. The browser only ever sends pack ids and quantities;
-// every price is looked up here, so a tampered cart cannot change what the customer pays.
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+// Server-only. Prices and totals. The browser only ever sends pack ids, quantities, contact details and the
+// delivery choice; every price is looked up here, so a tampered cart cannot change what the customer pays.
 import { MAX_QTY, rawRooibos } from "@/lib/products";
-import { PROVINCES, type DeliveryAddress } from "@/lib/shipping";
-import { signingSecret } from "./config";
+import {
+  PROVINCES,
+  deliveryPrice,
+  packCount,
+  type Customer,
+  type DeliveryAddress,
+  type DeliveryChoice,
+} from "@/lib/shipping";
 
 export interface OrderLine {
   sizeId: string;
@@ -13,20 +18,12 @@ export interface OrderLine {
   quantity: number;
 }
 
-export interface ChosenDelivery {
-  id: string;
-  name: string;
-  price: number;
-  minDate: string | null;
-  maxDate: string | null;
-}
-
 // What we store on the Paystack transaction and read back after payment.
 export interface OrderMetadata {
   items: { sizeId: string; quantity: number }[];
-  address: DeliveryAddress;
-  delivery: ChosenDelivery;
-  quoteToken: string;
+  customer: Customer;
+  delivery: DeliveryChoice;
+  deliveryPrice: number;
 }
 
 export class OrderError extends Error {}
@@ -34,7 +31,7 @@ export class OrderError extends Error {}
 export function priceCart(raw: unknown): OrderLine[] {
   if (!Array.isArray(raw) || raw.length === 0) throw new OrderError("Your cart is empty.");
   const seen = new Set<string>();
-  return raw.map((entry) => {
+  const lines = raw.map((entry) => {
     const sizeId = String((entry as { sizeId?: unknown })?.sizeId ?? "");
     const quantity = Number((entry as { quantity?: unknown })?.quantity);
     const size = rawRooibos.sizes.find((s) => s.id === sizeId);
@@ -43,69 +40,59 @@ export function priceCart(raw: unknown): OrderLine[] {
     seen.add(sizeId);
     return { sizeId, label: size.label, grams: size.grams, price: size.price, quantity };
   });
+  if (packCount(lines) > MAX_QTY) throw new OrderError(`We can send up to ${MAX_QTY} packs per order. For more, ask about bulk.`);
+  return lines;
 }
 
 export const subtotalOf = (lines: OrderLine[]) => lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
 
 const clean = (v: unknown, max = 120) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
-export function parseAddress(raw: unknown): DeliveryAddress {
+export function parseCustomer(raw: unknown): Customer {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const a: DeliveryAddress = {
+  const c: Customer = {
     name: clean(r.name, 80),
     email: clean(r.email, 120),
     phone: clean(r.phone, 20).replace(/[^\d+]/g, ""),
-    address: clean(r.address),
-    suburb: clean(r.suburb, 80),
-    city: clean(r.city, 80),
-    province: clean(r.province, 3).toUpperCase() as DeliveryAddress["province"],
-    postal: clean(r.postal, 4),
   };
-  const ok =
-    a.name && a.address && a.city && a.suburb &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email) &&
-    /^(\+27|0)\d{9}$/.test(a.phone) &&
-    /^\d{4}$/.test(a.postal) &&
-    PROVINCES.some((p) => p.code === a.province);
-  if (!ok) throw new OrderError("Check your delivery details.");
-  return a;
+  const ok = c.name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) && /^(\+27|0)\d{9}$/.test(c.phone);
+  if (!ok) throw new OrderError("Check your contact details.");
+  return c;
 }
 
-const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("base64url").slice(0, 22);
-const addressKey = (a: DeliveryAddress) => digest([a.address, a.suburb, a.city, a.province, a.postal].map((s) => s.toLowerCase()));
-const cartKey = (lines: { sizeId: string; quantity: number }[]) =>
-  digest([...lines].sort((x, y) => x.sizeId.localeCompare(y.sizeId)).map((l) => [l.sizeId, l.quantity]));
-const hmac = (body: string) => createHmac("sha256", signingSecret()).update(body).digest("base64url");
-
-const QUOTE_TTL_MS = 2 * 60 * 60 * 1000;
-
-export function signQuote(option: ChosenDelivery, address: DeliveryAddress, lines: OrderLine[]) {
-  const body = Buffer.from(
-    JSON.stringify({ o: option, a: addressKey(address), c: cartKey(lines), exp: Date.now() + QUOTE_TTL_MS })
-  ).toString("base64url");
-  return `${body}.${hmac(body)}`;
+export function parseDelivery(raw: unknown): DeliveryChoice {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (r.method === "locker") {
+    const locker = clean(r.locker, 120);
+    if (!locker) throw new OrderError("Tell us which Pudo locker to send it to.");
+    return { method: "locker", locker };
+  }
+  if (r.method === "door") {
+    const a = (r.address ?? {}) as Record<string, unknown>;
+    const address: DeliveryAddress = {
+      address: clean(a.address),
+      suburb: clean(a.suburb, 80),
+      city: clean(a.city, 80),
+      province: clean(a.province, 3).toUpperCase() as DeliveryAddress["province"],
+      postal: clean(a.postal, 4),
+    };
+    const ok =
+      address.address && address.suburb && address.city &&
+      /^\d{4}$/.test(address.postal) &&
+      PROVINCES.some((p) => p.code === address.province);
+    if (!ok) throw new OrderError("Check your delivery address.");
+    return { method: "door", address };
+  }
+  throw new OrderError("Choose a delivery option.");
 }
 
-// Returns the delivery option the token vouches for, if the token is genuine and matches this address and cart.
-// `checkExpiry` is off after payment: a customer who took a while to pay still gets their order.
-export function readQuote(
-  token: unknown,
-  address: DeliveryAddress,
-  lines: { sizeId: string; quantity: number }[],
-  checkExpiry = true
-): ChosenDelivery {
-  const [body, sig] = String(token ?? "").split(".");
-  if (!body || !sig) throw new OrderError("Choose a delivery option.");
-  const expected = Buffer.from(hmac(body));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) throw new OrderError("That delivery quote isn't valid. Get delivery options again.");
-  const payload = JSON.parse(Buffer.from(body, "base64url").toString()) as { o: ChosenDelivery; a: string; c: string; exp: number };
-  if (payload.a !== addressKey(address) || payload.c !== cartKey(lines)) throw new OrderError("Your address or cart changed. Get delivery options again.");
-  if (checkExpiry && payload.exp < Date.now()) throw new OrderError("That delivery quote has expired. Get delivery options again.");
-  return payload.o;
+export function priceDelivery(delivery: DeliveryChoice, lines: OrderLine[]): number {
+  const price = deliveryPrice(delivery.method, packCount(lines));
+  if (price === null) throw new OrderError(`We can send up to ${MAX_QTY} packs per order. For more, ask about bulk.`);
+  return price;
 }
 
-// "RR-" plus date and random letters, e.g. RR-251125-K7QD2M. Used as the Paystack reference and the Bob Go order number.
+// "RR-" plus date and random letters, e.g. RR-251125-K7QD2M. Used as the Paystack reference and on the waybill.
 export function newReference() {
   const d = new Date();
   const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;

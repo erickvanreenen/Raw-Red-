@@ -2,6 +2,7 @@
 // Docs: https://paystack.com/docs/payments/accept-payments/ and https://paystack.com/docs/payments/webhooks/
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isDemo, paystack, signingSecret, siteUrl } from "./config";
+import { METHOD_LABEL, deliveryWhere } from "@/lib/shipping";
 import type { OrderMetadata } from "./order";
 
 const API = "https://api.paystack.co";
@@ -39,7 +40,7 @@ export async function initializePayment(args: {
   if (isDemo()) {
     return { url: `${siteUrl()}/checkout/demo-pay?d=${encodeURIComponent(signDemo({ ...args, callback }))}` };
   }
-  const { address, delivery } = args.metadata;
+  const { customer, delivery, deliveryPrice, items } = args.metadata;
   const data = await call<{ authorization_url: string }>("/transaction/initialize", {
     method: "POST",
     body: JSON.stringify({
@@ -53,10 +54,11 @@ export async function initializePayment(args: {
         cancel_action: `${siteUrl()}/checkout`,
         // Shown on the transaction in the Paystack dashboard.
         custom_fields: [
-          { display_name: "Name", variable_name: "name", value: address.name },
-          { display_name: "Phone", variable_name: "phone", value: address.phone },
-          { display_name: "Deliver to", variable_name: "deliver_to", value: `${address.address}, ${address.suburb}, ${address.city} ${address.postal}` },
-          { display_name: "Delivery", variable_name: "delivery", value: `${delivery.name} (R${delivery.price})` },
+          { display_name: "Order", variable_name: "order", value: items.map((i) => `${i.quantity} × ${i.sizeId}`).join(", ") },
+          { display_name: "Name", variable_name: "name", value: customer.name },
+          { display_name: "Phone", variable_name: "phone", value: customer.phone },
+          { display_name: "Send to", variable_name: "send_to", value: deliveryWhere(delivery) },
+          { display_name: "Delivery", variable_name: "delivery", value: `${METHOD_LABEL[delivery.method]} (R${deliveryPrice})` },
         ],
       },
     }),

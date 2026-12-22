@@ -15,14 +15,14 @@ export const metadata = { title: "Your order", robots: { index: false } };
 export default async function CompletePage({ searchParams }: { searchParams: Promise<{ reference?: string; trxref?: string; demo?: string }> }) {
   const sp = await searchParams;
   const reference = sp.reference ?? sp.trxref;
-  let paid: { name: string; email: string; total: number; delivery: string } | null = null;
+  let paid: { name: string; email: string; total: number; locker: boolean } | null = null;
   let pending = false;
   if (reference) {
     try {
       const tx = await verifyPayment(reference, sp.demo);
       const check = checkPayment(tx);
       if (check.ok) {
-        paid = { name: tx.metadata.address.name.split(" ")[0], email: tx.metadata.address.email, total: check.total, delivery: tx.metadata.delivery.name };
+        paid = { name: tx.metadata.customer.name.split(" ")[0], email: tx.metadata.customer.email, total: check.total, locker: tx.metadata.delivery.method === "locker" };
       } else if (["pending", "ongoing", "processing", "queued"].includes(tx.status)) {
         pending = true;
       }
@@ -42,8 +42,8 @@ export default async function CompletePage({ searchParams }: { searchParams: Pro
               <h1 className="t-headline">Thank you, {paid.name}. Your order is in.</h1>
               <p className="mx-auto mt-4 max-w-[50ch] text-base leading-[1.65] text-ink-soft">
                 We&apos;ve received your payment of {formatPrice(paid.total)} (order {reference}). A confirmation is on
-                its way to {paid.email}. We&apos;ll pack your rooibos and send it with {paid.delivery}; the courier
-                emails you a tracking link once it&apos;s collected.
+                its way to {paid.email}. We&apos;ll pack your rooibos and send it with The Courier Guy{paid.locker ? " to your Pudo locker" : ""}; they
+                send you a tracking link once it&apos;s on its way.
               </p>
             </>
           ) : pending ? (

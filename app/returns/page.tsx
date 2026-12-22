@@ -26,7 +26,7 @@ export default function ReturnsPage() {
       <p>Because this is food, we can&apos;t take back an opened pack unless something is wrong with it.</p>
 
       <h2>If you want to cancel</h2>
-      <p>Email us before the courier collects your order and we&apos;ll refund you in full, including delivery.</p>
+      <p>Email us before we send your order and we&apos;ll refund you in full, including delivery.</p>
 
       <h2>How refunds are paid</h2>
       <p>

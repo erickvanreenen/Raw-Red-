@@ -13,7 +13,7 @@ const faqs = [
   },
   {
     q: "Where do you deliver?",
-    a: "Anywhere in South Africa, usually in 2 to 4 working days. We confirm the delivery cost by email, based on your address, before you pay.",
+    a: "Anywhere in South Africa, usually in 2 to 4 working days, to a Pudo locker near you or to your door. For up to 4 packs it costs R59 to a locker or R79 to your door; for 5 to 8 packs, R69 or R89. You see the full total before you pay.",
   },
 ];
 

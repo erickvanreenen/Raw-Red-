@@ -10,7 +10,7 @@ export function BulkSection() {
       <div className="wrap">
         <div className="panel bulk">
           <div>
-            <h2 className="t-headline" id="bulk-title" tabIndex={-1}>Ordering 10kg or more?</h2>
+            <h2 className="t-headline" id="bulk-title" tabIndex={-1}>Ordering more than 8 packs?</h2>
             <p className="measure">
               We supply cafés, shops and events. Tell us what you need and we&apos;ll come back with bulk
               pricing, usually within a couple of working days.

@@ -1,10 +1,12 @@
-# Payments and delivery: Paystack + Bob Go
+# Payments and delivery: Paystack + Pudo
 
-Date: 2026-11-25. Status: built and tested in demo mode on a local build. Not committed, not live.
+Date: 2026-11-25, delivery changed 2026-12-22 from Bob Go to Pudo (The Courier Guy Lockers). Status: built and tested in demo mode on a local build. Not live.
+
+> **Why not Bob Go:** its API and "rates at checkout" need the Starter plan (R286.35 a month), and its cheapest door-to-door price outside Cape Town was R91.57 for any parcel up to 2kg. Pudo is R59 locker to locker for the same small parcel, with no monthly fee. The Bob Go account stays on Pay as you go (R0) as a backup. The Paystack comparison below still stands; the fee example used an older delivery price.
 
 ## Recommendation
 
-**Use Paystack for payments and Bob Go for delivery.**
+**Use Paystack for payments and Pudo for delivery.**
 
 Why Paystack over Stitch:
 
@@ -42,32 +44,36 @@ Fees are on Paystack's and Stitch's own pricing pages, excluding VAT. Neither ha
 
 Unconfirmed, ask Paystack if it matters: whether Instant EFT and Capitec Pay can be tried in test mode (card certainly can), and the sole-proprietor collection limit (Paystack's own pages say both R80,000 and R1,000,000).
 
-## Bob Go
+## Pudo (The Courier Guy Lockers)
 
-- **What it is:** one account that books The Courier Guy, Aramex, Pargo, Fastway, etc., and finds the cheapest.
-- **Cost:** pay-as-you-go plan is R0 a month; you pay the courier rate per shipment from a prepaid balance (top up first, or bookings fail). Paid plans (R249 to R1,999 a month) give cheaper courier rates, worth it only at volume. 14-day free trial.
-- **API:** full API with a free sandbox (separate account at sandbox.bobgo.co.za, pre-loaded with pretend credit).
-  - Live delivery prices at checkout (`rates-at-checkout`), with delivery dates.
-  - Orders, shipments, waybill PDFs, tracking, and webhooks.
-- **Typical price:** not published per kilo; Bob Go's own examples are R65 to R98. The checkout shows the real price for each address.
+- **What it is:** The Courier Guy's locker network, booked at customer.tcglocker.co.za. You drop the parcel at any Pudo locker; it goes to the customer's chosen locker (they get an SMS with a PIN) or their door.
+- **Cost:** no monthly fee; you pay per shipment from a prepaid balance. Price depends only on the locker size, not on distance or weight.
+- **Prices the checkout charges** (in `lib/shipping.ts`; update them when The Courier Guy changes its prices):
+
+| Packs (250g) | Locker | Locker to locker | Locker to door |
+|---|---|---|---|
+| 1 – 4 | XS, 60 × 17 × 8 cm, 2kg | R59 | R79 |
+| 5 – 8 | S, 60 × 41 × 8 cm, 5kg | R69 | R89 |
+| more than 8 | bulk enquiry | | |
+
+- Locker-to-locker prices and sizes checked in your account on 22 Dec 2026. Locker-to-door prices come from The Courier Guy's November 2026 list as published by insaka.co.za, and exclude a monthly fuel surcharge, which comes out of the tea price.
+- A 250g pouch is 25 × 8 × 5 cm. Lying flat, 4 fit the XS locker with room for a flyer bag. Post orders in a flat flyer bag, not a box.
+- **API:** Settings > API Keys in the portal, no plan needed. Not connected yet: for now you book each order by hand.
 
 ## How the new checkout works
 
-1. Customer fills in contact and address (now with mobile number, suburb and province, which couriers need).
-2. **See delivery options**: the site asks Bob Go for live door-to-door prices and dates. The customer picks one.
-3. **Pay**: the site works out the total from its own price list and the chosen delivery, and sends the customer to Paystack's secure page.
-4. Paystack calls the site's webhook when money arrives. The site checks the signature, asks Paystack again for the payment, and checks the amount matches the order. It never trusts the browser.
-5. The order goes into **Bob Go > Orders**, marked paid, with the customer's chosen courier and price. **You book the courier there and print the waybill** (one click). Nothing is booked automatically, so you stay in control while it's new.
-6. You get an email with the order. The customer gets a confirmation email (from the site) and a receipt (from Paystack), and sees a thank-you page.
+1. Customer fills in name, email and mobile, and picks **Pudo locker** (and types which one) or **Courier to your door** (and gives the address). The price shows straight away from the table above.
+2. **Pay**: the site works out the total from its own pack price and the delivery table, and sends the customer to Paystack's secure page. The browser never sets a price.
+3. Paystack calls the site's webhook when money arrives. The site checks the signature, asks Paystack again for the payment, and checks the amount matches the order.
+4. **You get an order email** with the packs, the customer, where to send it, and what to book: "Locker to locker, size XS" or "Locker to door, size S", with the order number to use as the reference. Book it at customer.tcglocker.co.za and drop the parcel at a locker.
+5. The customer gets a confirmation email (from the site) and a receipt (from Paystack), and sees a thank-you page.
 
 Safety built in:
 
-- Prices can't be edited in the browser: delivery quotes are signed by the server, tied to the address and cart. Tested: a forged price, changed cart and changed address are all refused.
-- A payment that doesn't add up to a valid order is not sent to Bob Go; you get a "CHECK" email instead.
-- Paystack retrying a webhook can't create a duplicate Bob Go order (Bob Go refuses a repeated order number).
-- Until the keys are set, checkout falls back to today's "Email my order" flow, so merging this early doesn't break the shop.
-
-Delivery prices are rounded up to the whole rand (R98.50 shows as R99) so all prices look the same.
+- Prices can't be edited in the browser: the server prices every order itself, and checks the paid amount against its own prices again after payment.
+- A payment that doesn't add up to a valid order gets a "CHECK" email instead of an order email: don't ship it until you've looked.
+- Old saved carts (with 100g packs or the old R110 price) are cleaned up when the page loads.
+- Until the Paystack key is set, checkout falls back to today's "Email my order" flow, so merging this early doesn't break the shop.
 
 ## Setup checklist for Erick
 
@@ -80,42 +86,34 @@ You need to do these yourself (accounts, ID documents, keys). I can't open accou
 - [ ] Settings > API Keys & Webhooks, **Test mode**: copy the test secret key (`sk_test_…`).
 - [ ] Same page, test webhook URL: `https://<your preview link>/api/webhooks/paystack` while testing; later the live one: `https://rawrooibos.com/api/webhooks/paystack`.
 
-### 2. Bob Go (about 20 minutes)
-- [ ] Sign up at sandbox.bobgo.co.za (the free test account). Settings > API keys: create a key.
-- [ ] Check rates at checkout is switched on for the manual sales channel (if quotes come back "401", this is why).
-- [ ] Sign up at bobgo.co.za (the real account) and add your collection address and a prepaid balance when you're ready to go live.
-- [ ] Weigh and measure one packed 100g and 250g pouch and send me the numbers. The current ones in `lib/shipping.ts` are guesses.
+### 2. Pudo
+- [ ] Load credit in your Courier Guy account (customer.tcglocker.co.za) before the first order.
+- [ ] Optional: start a New order to a home address and check the locker-to-door price and fuel surcharge.
 
-### 3. Email (optional, recommended, about 10 minutes)
-- [ ] Sign up at resend.com (free up to 3,000 emails a month), add rawrooibos.com, and add the DNS records it shows (wherever the domain is managed).
+### 3. Email (recommended, about 10 minutes)
+- [ ] Sign up at resend.com (free up to 3,000 emails a month), add rawrooibos.com, and add the DNS records it shows.
 - [ ] Create an API key.
-- Without this, the shop email and customer confirmation aren't sent. Paystack still emails the customer a receipt, and every order still lands in Bob Go and the Paystack dashboard.
+- Without this, the order email to you and the customer's confirmation aren't sent. Paystack still emails the customer a receipt, and each order's details (packs, name, phone, where to send it) are on the payment in the Paystack dashboard.
 
 ### 4. Netlify environment variables (Project configuration > Environment variables)
-Set test keys first, for **Branch deploys** and **Deploy Previews**. Tick "Contains secret values" for the keys and the signing secret only, or the build may fail. See `.env.example` for the format.
+Set test keys first, for **Branch deploys** and **Deploy Previews**. Tick "Contains secret values" for the keys only. See `.env.example`.
 
 | Name | Value |
 |---|---|
-| `ORDER_SIGNING_SECRET` | any long random string (I can generate one) |
 | `PAYSTACK_SECRET_KEY` | `sk_test_…` (later `sk_live_…`, Production only) |
-| `BOBGO_API_KEY` | sandbox key (later live key) |
-| `BOBGO_API_URL` | `https://api.sandbox.bobgo.co.za/v2` (later `https://api.bobgo.co.za/v2`) |
-| `BOBGO_COLLECTION_ADDRESS` | your dispatch address as one line of JSON (example in `.env.example`) |
-| `RESEND_API_KEY` | from Resend (optional) |
+| `RESEND_API_KEY` | from Resend |
 | `SITE_URL` | not needed: the live site uses `https://rawrooibos.com` |
 
 ### 5. Test on a preview, then go live
 - [ ] I push this to a branch; Netlify builds a test copy (free).
 - [ ] Place a test order with Paystack test card `4084 0840 8408 4081`, expiry `11/27`, CVV `408`.
-- [ ] Check: the order appears in Bob Go sandbox > Orders, the emails arrive, and the payment shows in Paystack (test mode).
-- [ ] When happy: swap to live keys in Production, register the live webhook, and give the OK to merge to `main` (which publishes rawrooibos.com).
-- [ ] At the same time, change the "We confirm the delivery cost by email before you pay" wording on the home page, FAQ and cart to "Delivery cost shown at checkout".
+- [ ] Check: the emails arrive and the payment shows in Paystack (test mode).
+- [ ] When happy: swap to the live key in Production, register the live webhook, and give the OK to merge to `main` (which publishes rawrooibos.com).
 
 ## Not done yet (later, if wanted)
-- Booking the courier automatically after payment (now: one click in Bob Go).
-- Pickup-point delivery (Pargo/locker) options.
+- Booking the Pudo shipment automatically after payment, and a locker picker on the map (needs a Pudo API key).
 - Refunds from the site (do them in the Paystack dashboard).
-- Demo mode (pretend payments and delivery prices) for trying the flow without accounts: on automatically for test copies without a Paystack test key, or set `CHECKOUT_DEMO=1` locally. It never runs on the live site. A test copy ignores a live Paystack key.
+- Demo mode (pretend payments) for trying the flow without accounts: on automatically for test copies without a Paystack test key, or set `CHECKOUT_DEMO=1` locally. It never runs on the live site.
 
 ## Sources
 - Paystack pricing: https://paystack.com/za/pricing

@@ -25,8 +25,7 @@ export const rawRooibos: Product = {
   description:
     "Hand-harvested on a small family farm and left unpasteurised, so the leaf keeps more of what made it worth picking in the first place. Naturally caffeine-free, low in tannins, and good hot, iced, or steeped strong.",
   sizes: [
-    { id: "100g", label: "100g", grams: 100, price: 55 },
-    { id: "250g", label: "250g", grams: 250, price: 110 },
+    { id: "250g", label: "250g", grams: 250, price: 75 },
   ],
   details: [
     {
@@ -48,8 +47,9 @@ export const rawRooibos: Product = {
   bulkContactEmail: "hello@rawrooibos.com",
 };
 
-// Most packs of one size per cart line; orders of 10kg or more go through the bulk enquiry instead.
-export const MAX_QTY = 20;
+// Most packs per order: 8 × 250g is 2kg, the most a small courier locker takes. Bigger orders go through the
+// bulk enquiry. With one pack size this per-line cap is also the per-order cap.
+export const MAX_QTY = 8;
 
 export function formatPrice(amount: number): string {
   return new Intl.NumberFormat("en-ZA", {
