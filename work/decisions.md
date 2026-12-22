@@ -249,6 +249,6 @@ Context: Vercel's terms allow its free (Hobby) plan for personal or non-commerci
 Decision: Host on Netlify's free plan. The domain and its DNS stay at Vercel, so email forwarding is unaffected. The old host stays live until Erick approves the switch.
 How it works: next.config.mjs works out "production" or "preview" while building, for either host. Netlify gives test copies the live site's keys unless each is set separately, so the code ignores a live Paystack key on a test copy and runs it as a demo.
 Also done: Next.js 15.1.9 to 15.5.31, which closes published critical security holes; npm audit now reports none.
-Trade-offs: 300 credits a month, 15 per live publish; if they run out the site is paused until the next month. A "Powered by Netlify" badge shows by default.
+Trade-offs: 300 credits a month, 15 per live publish; if they run out the site is paused until the next month. The free plan shows a "Powered by Netlify" badge that can't be removed. Erick accepted it on 2026-12-22: if it starts to matter he'll upgrade to Netlify Personal ($9 a month), which removes it, rather than Vercel Pro ($20).
 Evidence: Vercel terms section 4; Netlify pricing, "How credits work" and Next.js docs, read 2026-12-21. Built and tested on a laptop with Netlify's settings; not yet run on Netlify itself.
 Revisit when: credits run low, or sales make a paid plan worthwhile.
